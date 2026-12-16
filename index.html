@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tasks – a simple, focused to-do list</title>
+<meta name="description" content="A clean, fast to-do list that saves your tasks in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%230f766e'/%3E%3Cpath d='M28 52l16 16 30-34' fill='none' stroke='white' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #e9eef3;
+    --surface: #ffffff;
+    --surface-2: #f4f7fa;
+    --line: #dde4eb;
+    --ink: #16202e;
+    --ink-2: #4a5768;
+    --ink-3: #7b8796;
+    --accent: #0f766e;
+    --accent-ink: #ffffff;
+    --accent-soft: #d9efec;
+    --high: #c2410c;
+    --high-soft: #fde8dc;
+    --med: #a16207;
+    --med-soft: #fbf0cf;
+    --low: #4b5d74;
+    --low-soft: #e3e9f0;
+    --danger: #b42318;
+    --toast-accent: #5eead4;
+    --shadow: 0 1px 2px rgba(22,32,46,.05), 0 8px 24px -12px rgba(22,32,46,.18);
+    --radius: 16px;
+    --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f151d;
+      --surface: #172030;
+      --surface-2: #1d2839;
+      --line: #28354a;
+      --ink: #e8eef6;
+      --ink-2: #b2bfce;
+      --ink-3: #7f8da1;
+      --accent: #2dd4bf;
+      --accent-ink: #062623;
+      --accent-soft: #14393a;
+      --high: #fb923c;
+      --high-soft: #3a2316;
+      --med: #facc15;
+      --med-soft: #35300f;
+      --low: #9fb0c6;
+      --low-soft: #25324a;
+      --danger: #f97066;
+      --toast-accent: #0f766e;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 12px 28px -14px rgba(0,0,0,.6);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f151d;
+    --surface: #172030;
+    --surface-2: #1d2839;
+    --line: #28354a;
+    --ink: #e8eef6;
+    --ink-2: #b2bfce;
+    --ink-3: #7f8da1;
+    --accent: #2dd4bf;
+    --accent-ink: #062623;
+    --accent-soft: #14393a;
+    --high: #fb923c;
+    --high-soft: #3a2316;
+    --med: #facc15;
+    --med-soft: #35300f;
+    --low: #9fb0c6;
+    --low-soft: #25324a;
+    --danger: #f97066;
+    --toast-accent: #0f766e;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 12px 28px -14px rgba(0,0,0,.6);
+    color-scheme: dark;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { height: 100%; }
+  body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .app {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 40px 24px 64px;
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+
+  /* ---------- Sidebar ---------- */
+  .side {
+    position: sticky;
+    top: 40px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 9px;
+    background: var(--accent); color: var(--accent-ink);
+    display: grid; place-items: center;
+  }
+  .brand-name { font-weight: 700; font-size: 18px; letter-spacing: -.01em; }
+
+  .progress { display: flex; align-items: center; gap: 16px; padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+  .ring { position: relative; width: 76px; height: 76px; flex: none; }
+  .ring svg { transform: rotate(-90deg); display: block; }
+  .ring .track { stroke: var(--line); }
+  .ring .bar { stroke: var(--accent); transition: stroke-dashoffset .5s cubic-bezier(.3,.7,.2,1); }
+  .ring-pct { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .progress-text strong { display: block; font-size: 15px; }
+  .progress-text span { color: var(--ink-3); font-size: 14px; }
+
+  .filters { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 4px; }
+  .filter {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    background: none; border: 0; border-radius: 10px;
+    padding: 10px 12px; color: var(--ink-2); font-weight: 500; text-align: left;
+    transition: background .15s, color .15s;
+  }
+  .filter:hover { background: var(--surface-2); color: var(--ink); }
+  .filter[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .count { font-size: 13px; font-variant-numeric: tabular-nums; background: var(--surface-2); color: var(--ink-3); padding: 1px 9px; border-radius: 999px; }
+  .filter[aria-pressed="true"] .count { background: var(--surface); color: var(--accent); }
+
+  .theme-btn {
+    margin-top: 20px; width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 9px 12px; color: var(--ink-2); font-weight: 500; font-size: 14px;
+    transition: border-color .15s, color .15s;
+  }
+  .theme-btn:hover { color: var(--ink); border-color: var(--ink-3); }
+
+  /* ---------- Main ---------- */
+  .head { margin: 8px 0 24px; }
+  .head h1 {
+    margin: 0; font-family: var(--serif); font-weight: 400;
+    font-size: clamp(38px, 6vw, 56px); line-height: 1.05; letter-spacing: -.01em;
+  }
+  .head p { margin: 8px 0 0; color: var(--ink-2); }
+
+  .composer {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 14px;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 10px; align-items: center;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .composer:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow); }
+  .composer input[type="text"] {
+    border: 0; background: none; padding: 10px 8px; font-size: 17px; min-width: 0; outline: none;
+  }
+  .composer input::placeholder { color: var(--ink-3); }
+  .field {
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 9px 10px; font-size: 14px; color: var(--ink-2); min-width: 0;
+  }
+  .field:hover { border-color: var(--ink-3); }
+  .btn-add {
+    background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 10px;
+    padding: 10px 18px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px;
+    transition: transform .1s, filter .15s;
+  }
+  .btn-add:hover { filter: brightness(1.08); }
+  .btn-add:active { transform: scale(.97); }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 20px 0 12px; }
+  .search { position: relative; flex: 1 1 200px; }
+  .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); pointer-events: none; }
+  .search input {
+    width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    padding: 9px 12px 9px 36px; font-size: 15px;
+  }
+  .search input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .toolbar select { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-size: 14px; color: var(--ink-2); }
+  .link-btn { background: none; border: 0; color: var(--ink-3); font-size: 14px; padding: 8px 6px; border-radius: 8px; }
+  .link-btn:hover:not(:disabled) { color: var(--danger); }
+  .link-btn:disabled { opacity: .45; cursor: default; }
+
+  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .task {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px 14px 14px 16px; box-shadow: var(--shadow);
+    border-left: 4px solid var(--low);
+  }
+  .task[data-priority="high"] { border-left-color: var(--high); }
+  .task[data-priority="medium"] { border-left-color: var(--med); }
+  .task.enter { animation: enter .28s cubic-bezier(.3,.7,.2,1); }
+  .task.leaving { animation: leave .2s ease forwards; }
+  @keyframes enter { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: none; } }
+  @keyframes leave { to { opacity: 0; transform: translateX(16px); } }
+
+  .check {
+    width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--ink-3);
+    background: transparent; display: grid; place-items: center; padding: 0; color: transparent;
+    transition: background .15s, border-color .15s, color .15s, transform .15s;
+  }
+  .check:hover { border-color: var(--accent); }
+  .check:active { transform: scale(.9); }
+  .task.done .check { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+  .body { min-width: 0; }
+  .title { font-size: 16.5px; font-weight: 500; overflow-wrap: anywhere; line-height: 1.4; }
+  .task.done .title { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--ink-3); }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; align-items: center; font-size: 13px; color: var(--ink-3); }
+  .chip { padding: 1px 9px; border-radius: 999px; font-weight: 600; font-size: 12.5px; }
+  .chip.high { background: var(--high-soft); color: var(--high); }
+  .chip.medium { background: var(--med-soft); color: var(--med); }
+  .chip.low { background: var(--low-soft); color: var(--low); }
+  .due { display: inline-flex; align-items: center; gap: 5px; }
+  .due.overdue { color: var(--danger); font-weight: 600; }
+  .task.done .chip, .task.done .due { opacity: .6; }
+  .edit-input {
+    width: 100%; background: var(--surface-2); border: 1px solid var(--accent); border-radius: 8px;
+    padding: 7px 10px; font-size: 16.5px; box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .edit-input:focus { outline: none; }
+
+  .actions { display: flex; gap: 2px; }
+  .icon-btn {
+    width: 36px; height: 36px; border-radius: 9px; border: 0; background: none; color: var(--ink-3);
+    display: grid; place-items: center; transition: background .15s, color .15s;
+  }
+  .icon-btn:hover { background: var(--surface-2); color: var(--ink); }
+  .icon-btn.del:hover { background: var(--high-soft); color: var(--danger); }
+
+  .empty {
+    text-align: center; padding: 56px 24px; background: var(--surface);
+    border: 1px dashed var(--line); border-radius: var(--radius); color: var(--ink-2);
+  }
+  .empty h2 { font-family: var(--serif); font-weight: 400; font-size: 28px; margin: 0 0 6px; color: var(--ink); }
+  .empty p { margin: 0; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 24px;
+    transform: translate(-50%, 24px); opacity: 0; pointer-events: none;
+    background: var(--ink); color: var(--bg); border-radius: 12px; padding: 11px 12px 11px 18px;
+    display: flex; align-items: center; gap: 14px; box-shadow: 0 12px 32px -8px rgba(0,0,0,.4);
+    transition: opacity .2s, transform .25s; z-index: 20; max-width: calc(100vw - 32px);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .toast button { background: none; border: 0; font-weight: 700; color: var(--toast-accent); padding: 4px 8px; border-radius: 6px; }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  @media (max-width: 860px) {
+    .app { grid-template-columns: 1fr; padding: 20px 16px 56px; gap: 20px; }
+    .side { position: static; padding: 18px; }
+    .brand { margin-bottom: 16px; }
+    .progress { padding-bottom: 16px; }
+    .filters { grid-template-columns: repeat(3, 1fr); }
+    .filter { flex-direction: column; gap: 2px; text-align: center; padding: 8px 6px; }
+    .theme-btn { margin-top: 14px; }
+    .composer { grid-template-columns: 1fr 1fr; }
+    .composer input[type="text"] { grid-column: 1 / -1; }
+    .btn-add { grid-column: 1 / -1; justify-content: center; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+
+<body>
+<div class="app">
+
+  <aside class="side" aria-label="Overview and filters">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
+      </span>
+      <span class="brand-name">Tasks</span>
+    </div>
+
+    <div class="progress">
+      <div class="ring" role="img" aria-label="Completion progress">
+        <svg width="76" height="76" viewBox="0 0 76 76" fill="none" stroke-width="8" stroke-linecap="round">
+          <circle class="track" cx="38" cy="38" r="31"/>
+          <circle class="bar" id="ringBar" cx="38" cy="38" r="31" stroke-dasharray="194.78" stroke-dashoffset="194.78"/>
+        </svg>
+        <div class="ring-pct" id="ringPct">0%</div>
+      </div>
+      <div class="progress-text">
+        <strong id="progTitle">No tasks yet</strong>
+        <span id="progSub">Add your first one</span>
+      </div>
+    </div>
+
+    <ul class="filters">
+      <li><button class="filter" data-filter="all" aria-pressed="true">All <span class="count" id="cAll">0</span></button></li>
+      <li><button class="filter" data-filter="active" aria-pressed="false">Active <span class="count" id="cActive">0</span></button></li>
+      <li><button class="filter" data-filter="done" aria-pressed="false">Completed <span class="count" id="cDone">0</span></button></li>
+    </ul>
+
+    <button class="theme-btn" id="themeBtn" type="button">
+      <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+      <span id="themeLabel">Dark mode</span>
+    </button>
+  </aside>
+
+  <main>
+    <header class="head">
+      <h1 id="today">Today</h1>
+      <p id="summary">You’re all clear.</p>
+    </header>
+
+    <form class="composer" id="addForm" autocomplete="off">
+      <label class="sr-only" for="newTask">New task</label>
+      <input type="text" id="newTask" placeholder="What needs doing?" maxlength="200" required>
+      <label class="sr-only" for="newPriority">Priority</label>
+      <select class="field" id="newPriority">
+        <option value="low">Low priority</option>
+        <option value="medium" selected>Medium priority</option>
+        <option value="high">High priority</option>
+      </select>
+      <label class="sr-only" for="newDue">Due date</label>
+      <input class="field" type="date" id="newDue">
+      <button class="btn-add" type="submit">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Add task
+      </button>
+    </form>
+
+    <div class="toolbar">
+      <div class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <label class="sr-only" for="search">Search tasks</label>
+        <input type="search" id="search" placeholder="Search tasks">
+      </div>
+      <label class="sr-only" for="sort">Sort tasks</label>
+      <select id="sort">
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+        <option value="priority">By priority</option>
+        <option value="due">By due date</option>
+      </select>
+      <button class="link-btn" id="clearDone" type="button" disabled>Clear completed</button>
+    </div>
+
+    <ul class="list" id="list" aria-live="polite"></ul>
+    <div class="empty" id="empty" hidden></div>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status">
+  <span id="toastMsg"></span>
+  <button type="button" id="toastAction">Undo</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORE_KEY = 'tasks.v1';
+  var THEME_KEY = 'tasks.theme';
+  var state = { items: [], filter: 'all', query: '', sort: 'newest' };
+  var undo = null, toastTimer = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var list = $('list'), empty = $('empty');
+
+  /* ---------- storage ---------- */
+  function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36); }
+
+  function load() {
+    var seen = false;
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (raw) state.items = JSON.parse(raw) || [];
+      seen = !!localStorage.getItem(STORE_KEY + '.seen');
+    } catch (e) { state.items = []; }
+    if (!state.items.length && !seen) {
+      var now = Date.now();
+      state.items = [
+        { id: uid(), text: 'Plan the week ahead', done: false, priority: 'high', due: '', created: now - 2 },
+        { id: uid(), text: 'Reply to pending emails', done: false, priority: 'medium', due: '', created: now - 1 },
+        { id: uid(), text: 'Try out this to-do list', done: true, priority: 'low', due: '', created: now }
+      ];
+      try { localStorage.setItem(STORE_KEY + '.seen', '1'); } catch (e) {}
+      save();
+    }
+  }
+  function save() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state.items)); } catch (e) {}
+  }
+
+  /* ---------- helpers ---------- */
+  var PRI_RANK = { high: 0, medium: 1, low: 2 };
+  var PRI_LABEL = { high: 'High', medium: 'Medium', low: 'Low' };
+
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function dueInfo(due) {
+    if (!due) return null;
+    var d = new Date(due + 'T00:00:00');
+    var label = d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    var diff = Math.round((d - new Date(todayStr() + 'T00:00:00')) / 86400000);
+    if (diff === 0) label = 'today';
+    else if (diff === 1) label = 'tomorrow';
+    else if (diff === -1) label = 'yesterday';
+    return { label: label, overdue: diff < 0 };
+  }
+  function svg(path, size) {
+    return '<svg width="' + (size || 18) + '" height="' + (size || 18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>';
+  }
+  var ICON = {
+    check: '<path d="M5 12.5l4.5 4.5L19 7" stroke-width="3"/>',
+    edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
+    cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+    moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
+  };
+
+  /* ---------- derived data ---------- */
+  function visible() {
+    var q = state.query.trim().toLowerCase();
+    var out = state.items.filter(function (t) {
+      if (state.filter === 'active' && t.done) return false;
+      if (state.filter === 'done' && !t.done) return false;
+      if (q && t.text.toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+    out.sort(function (a, b) {
+      if (a.done !== b.done) return a.done ? 1 : -1;
+      if (state.sort === 'oldest') return a.created - b.created;
+      if (state.sort === 'priority') return PRI_RANK[a.priority] - PRI_RANK[b.priority] || b.created - a.created;
+      if (state.sort === 'due') {
+        if (!a.due && !b.due) return b.created - a.created;
+        if (!a.due) return 1;
+        if (!b.due) return -1;
+        return a.due < b.due ? -1 : a.due > b.due ? 1 : 0;
+      }
+      return b.created - a.created;
+    });
+    return out;
+  }
+
+  /* ---------- render ---------- */
+  var justAdded = null;
+
+  function render() {
+    var total = state.items.length;
+    var done = state.items.filter(function (t) { return t.done; }).length;
+    var active = total - done;
+    var pct = total ? Math.round(done / total * 100) : 0;
+
+    $('cAll').textContent = total;
+    $('cActive').textContent = active;
+    $('cDone').textContent = done;
+    $('ringPct').textContent = pct + '%';
+    $('ringBar').style.strokeDashoffset = 194.78 * (1 - pct / 100);
+    $('clearDone').disabled = done === 0;
+
+    if (!total) { $('progTitle').textContent = 'No tasks yet'; $('progSub').textContent = 'Add your first one'; }
+    else if (!active) { $('progTitle').textContent = 'All done'; $('progSub').textContent = done + (done === 1 ? ' task completed' : ' tasks completed'); }
+    else { $('progTitle').textContent = done + ' of ' + total + ' done'; $('progSub').textContent = active + ' to go'; }
+
+    $('summary').textContent = !total ? 'You’re all clear.' :
+      !active ? 'Everything is finished. Nice work.' :
+      active + (active === 1 ? ' task left to do.' : ' tasks left to do.');
+
+    document.querySelectorAll('.filter').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.filter === state.filter));
+    });
+
+    var items = visible();
+    list.innerHTML = '';
+    items.forEach(function (t) { list.appendChild(row(t)); });
+    justAdded = null;
+
+    if (!items.length) {
+      var h, p;
+      if (state.query) { h = 'No matches'; p = 'Nothing matches “' + state.query.trim() + '”. Try a different search.'; }
+      else if (state.filter === 'done') { h = 'Nothing completed yet'; p = 'Finished tasks will show up here.'; }
+      else if (state.filter === 'active' && total) { h = 'All caught up'; p = 'You have no active tasks.'; }
+      else { h = 'Your list is empty'; p = 'Type a task above and press Enter to add it.'; }
+      empty.innerHTML = '';
+      var e1 = document.createElement('h2'); e1.textContent = h;
+      var e2 = document.createElement('p'); e2.textContent = p;
+      empty.appendChild(e1); empty.appendChild(e2);
+      empty.hidden = false;
+    } else { empty.hidden = true; }
+  }
+
+  function row(t) {
+    var li = document.createElement('li');
+    li.className = 'task' + (t.done ? ' done' : '') + (t.id === justAdded ? ' enter' : '');
+    li.dataset.id = t.id;
+    li.dataset.priority = t.priority;
+
+    var chk = document.createElement('button');
+    chk.className = 'check'; chk.type = 'button';
+    chk.setAttribute('role', 'checkbox');
+    chk.setAttribute('aria-checked', String(t.done));
+    chk.setAttribute('aria-label', (t.done ? 'Mark as not done: ' : 'Mark as done: ') + t.text);
+    chk.innerHTML = svg(ICON.check, 14);
+    chk.addEventListener('click', function () { toggle(t.id); });
+
+    var body = document.createElement('div'); body.className = 'body';
+    var title = document.createElement('div'); title.className = 'title'; title.textContent = t.text;
+    title.addEventListener('dblclick', function () { startEdit(t.id); });
+    body.appendChild(title);
+
+    var meta = document.createElement('div'); meta.className = 'meta';
+    var chip = document.createElement('span'); chip.className = 'chip ' + t.priority; chip.textContent = PRI_LABEL[t.priority];
+    meta.appendChild(chip);
+    var di = dueInfo(t.due);
+    if (di) {
+      var overdue = di.overdue && !t.done;
+      var due = document.createElement('span');
+      due.className = 'due' + (overdue ? ' overdue' : '');
+      due.innerHTML = svg(ICON.cal, 14);
+      due.appendChild(document.createTextNode((overdue ? 'Overdue, was due ' : 'Due ') + di.label));
+      meta.appendChild(due);
+    }
+    body.appendChild(meta);
+
+    var actions = document.createElement('div'); actions.className = 'actions';
+    var ed = document.createElement('button');
+    ed.className = 'icon-btn'; ed.type = 'button'; ed.setAttribute('aria-label', 'Edit task: ' + t.text); ed.title = 'Edit';
+    ed.innerHTML = svg(ICON.edit);
+    ed.addEventListener('click', function () { startEdit(t.id); });
+    var del = document.createElement('button');
+    del.className = 'icon-btn del'; del.type = 'button'; del.setAttribute('aria-label', 'Delete task: ' + t.text); del.title = 'Delete';
+    del.innerHTML = svg(ICON.trash);
+    del.addEventListener('click', function () { remove(t.id, li); });
+    actions.appendChild(ed); actions.appendChild(del);
+
+    li.appendChild(chk); li.appendChild(body); li.appendChild(actions);
+    return li;
+  }
+
+  /* ---------- actions ---------- */
+  function find(id) { return state.items.filter(function (t) { return t.id === id; })[0]; }
+
+  function add(text, priority, due) {
+    var t = { id: uid(), text: text, done: false, priority: priority, due: due || '', created: Date.now() };
+    state.items.push(t);
+    justAdded = t.id;
+    if (state.filter === 'done') state.filter = 'all';
+    save(); render();
+  }
+  function toggle(id) {
+    var t = find(id); if (!t) return;
+    t.done = !t.done; save(); render();
+  }
+  function remove(id, el) {
+    var idx = state.items.findIndex(function (t) { return t.id === id; });
+    if (idx < 0) return;
+    var item = state.items[idx];
+    var finish = function () {
+      var i = state.items.findIndex(function (t) { return t.id === id; });
+      if (i < 0) return;
+      state.items.splice(i, 1);
+      save(); render();
+      showToast('Task deleted', function () {
+        state.items.splice(Math.min(i, state.items.length), 0, item);
+        save(); render();
+      });
+    };
+    if (el) { el.classList.add('leaving'); setTimeout(finish, 190); } else finish();
+  }
+
+  function startEdit(id) {
+    var li = list.querySelector('[data-id="' + id + '"]'); if (!li) return;
+    var t = find(id); if (!t) return;
+    var title = li.querySelector('.title'); if (!title) return;
+    var input = document.createElement('input');
+    input.className = 'edit-input'; input.type = 'text'; input.maxLength = 200; input.value = t.text;
+    input.setAttribute('aria-label', 'Edit task text');
+    title.replaceWith(input);
+    input.focus(); input.select();
+    var finished = false;
+    function commit(saveIt) {
+      if (finished) return; finished = true;
+      var v = input.value.trim();
+      if (saveIt && v && v !== t.text) { t.text = v; save(); }
+      render();
+    }
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); commit(true); }
+      else if (e.key === 'Escape') { commit(false); }
+    });
+    input.addEventListener('blur', function () { commit(true); });
+  }
+
+  /* ---------- toast ---------- */
+  function showToast(msg, onUndo) {
+    clearTimeout(toastTimer);
+    undo = onUndo;
+    $('toastMsg').textContent = msg;
+    $('toast').classList.add('show');
+    toastTimer = setTimeout(hideToast, 5000);
+  }
+  function hideToast() { $('toast').classList.remove('show'); undo = null; }
+  $('toastAction').addEventListener('click', function () {
+    var fn = undo; hideToast(); if (fn) fn();
+  });
+
+  /* ---------- events ---------- */
+  $('addForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var input = $('newTask');
+    var text = input.value.trim();
+    if (!text) { input.focus(); return; }
+    add(text, $('newPriority').value, $('newDue').value);
+    input.value = ''; $('newDue').value = '';
+    input.focus();
+  });
+  document.querySelectorAll('.filter').forEach(function (b) {
+    b.addEventListener('click', function () { state.filter = b.dataset.filter; render(); });
+  });
+  $('search').addEventListener('input', function (e) { state.query = e.target.value; render(); });
+  $('sort').addEventListener('change', function (e) { state.sort = e.target.value; render(); });
+  $('clearDone').addEventListener('click', function () {
+    var removed = state.items.filter(function (t) { return t.done; });
+    if (!removed.length) return;
+    var before = state.items.slice();
+    state.items = state.items.filter(function (t) { return !t.done; });
+    save(); render();
+    showToast(removed.length + (removed.length === 1 ? ' completed task cleared' : ' completed tasks cleared'), function () {
+      state.items = before; save(); render();
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/' && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) {
+      e.preventDefault(); $('newTask').focus();
+    }
+  });
+
+  /* ---------- theme ---------- */
+  function currentTheme() {
+    var set = document.documentElement.getAttribute('data-theme');
+    if (set) return set;
+    return window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  function paintTheme() {
+    var dark = currentTheme() === 'dark';
+    $('themeIcon').innerHTML = dark ? ICON.sun : ICON.moon;
+    $('themeLabel').textContent = dark ? 'Light mode' : 'Dark mode';
+  }
+  $('themeBtn').addEventListener('click', function () {
+    var next = currentTheme() === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+    paintTheme();
+  });
+  try {
+    var savedTheme = localStorage.getItem(THEME_KEY);
+    if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.setAttribute('data-theme', savedTheme);
+  } catch (e) {}
+
+  /* ---------- init ---------- */
+  $('today').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  paintTheme();
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
